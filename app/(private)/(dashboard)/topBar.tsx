@@ -27,6 +27,7 @@ export default function TopBar({
     const { showSnackbar } = useSnackbar();
     const [isOpenDropdown, setIsOpenDropdown] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
     const router = useRouter();
     const [searchBarValue, setSearchBarValue] = useState("");
 
@@ -34,10 +35,18 @@ export default function TopBar({
     const paddingLeft = horizontalSidebar ? "pl-[0px]" : paddingIfOpen;
 
     async function logoutHandler() {
-        const res = await logout();
-        if(res.error) showSnackbar(res.data.message, "error");
-        localStorage.removeItem("token");
-        router.push("/");
+        if (isLoggingOut) return; // Prevent multiple clicks
+        setIsLoggingOut(true);
+        try {
+            const res = await logout();
+            if (res.error) showSnackbar(res.data.message, "error");
+            localStorage.removeItem("token");
+            setIsOpenDropdown(false);
+            router.push("/");
+        } catch (error) {
+            console.error("Logout error:", error);
+            setIsLoggingOut(false);
+        }
     }
 
     // Fullscreen toggle
@@ -85,6 +94,7 @@ export default function TopBar({
                                 icon="heroicons-outline:menu-alt-1"
                                 width={24}
                                 onClick={toggleOpen}
+                                className="cursor-pointer"
                             />
                         )}
                         <div className="w-full hidden sm:w-[320px] sm:block">
@@ -131,9 +141,29 @@ export default function TopBar({
                                 />
                             }
                             dropdown={
-                                <div className="absolute w-[200px] top-[40px] right-0 z-60">
+                                <div className="absolute w-[250px] top-[40px] right-0 z-60">
                                     <CustomDropdown
                                         data={[
+                                            ...(process.env.NODE_ENV === "development" ? [{
+                                                icon: "lucide:settings",
+                                                label: "settings (dev)",
+                                                onClick: () => {
+                                                    setIsOpenDropdown(false);
+                                                    router.push(
+                                                        "/settingsdev"
+                                                    );
+                                                },
+                                            }] : []),
+                                            {
+                                                icon: "mdi:account-multiple",
+                                                label: "Profile",
+                                                onClick: () => {
+                                                    setIsOpenDropdown(false);
+                                                    router.push(
+                                                        "/profile"
+                                                    );
+                                                },
+                                            },
                                             {
                                                 icon: "mynaui:lock",
                                                 label: "Change Password",
@@ -145,8 +175,18 @@ export default function TopBar({
                                                 },
                                             },
                                             {
+                                                icon: "mynaui:lock",
+                                                label: "Settings Profile",
+                                                onClick: () => {
+                                                    setIsOpenDropdown(false);
+                                                    router.push(
+                                                        "/settingProfile"
+                                                    );
+                                                },
+                                            },
+                                            {
                                                 icon: "tabler:logout",
-                                                label: "Logout",
+                                                label: isLoggingOut ? "Logging out..." : "Logout",
                                                 onClick: logoutHandler
                                             }
                                         ]}
@@ -159,10 +199,10 @@ export default function TopBar({
             </div>
 
             {horizontalSidebar && (
-              <HorizontalSidebar 
-                data={initialLinkData} 
-                onClickHandler={(href) => router.push(href)} 
-              />
+                <HorizontalSidebar
+                    data={initialLinkData}
+                    onClickHandler={(href) => router.push(href)}
+                />
             )}
         </div>
     );

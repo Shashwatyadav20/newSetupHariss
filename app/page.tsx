@@ -14,12 +14,16 @@ export default function Home() {
     useEffect(() => {
         async function verifyUser() {
             const res = await isVerify();
-            if(res.error) {
-                localStorage.removeItem("token");
+            if (res.error) {
                 showSnackbar(res.data.message, "error");
                 setIsLoading(false);
             }
-            if(res.code === 200) router.push("/warehouse");
+            if (res.code === 200) {
+                localStorage.setItem("role", res?.data?.role?.id);
+                localStorage.setItem("userId", res?.data?.id);
+                localStorage.setItem("country", res?.data?.companies[0]?.selling_currency);
+                router.push("/profile");
+            }
         }
         if (localStorage.getItem("token")) verifyUser();
         else setIsLoading(false);
